@@ -57,10 +57,24 @@
 }
 
 .profile-actions {
-    min-width: 415px;
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
     justify-content: flex-end;
+}
+
+.profile-info {
+    min-width: 0;
+}
+
+@media (max-width: 700px) {
+    .profile-header {
+        flex-direction: column;
+    }
+
+    .profile-actions {
+        justify-content: flex-start;
+    }
 }
 
 .projects-grid-single {
