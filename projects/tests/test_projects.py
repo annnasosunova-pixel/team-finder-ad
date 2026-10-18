@@ -6,14 +6,18 @@ from users.models import User
 
 
 def make_user(email):
-    return User.objects.create_user(email=email, password="pass12345", name="Имя",
-                                    surname="Фамилия")
+    return User.objects.create_user(
+        email=email, password="pass12345", name="Имя", surname="Фамилия"
+    )
 
 
 class ProjectListTests(TestCase):
     def test_root_redirects_to_list(self):
-        self.assertRedirects(self.client.get("/"), reverse("projects:list"),
-                             fetch_redirect_response=False)
+        self.assertRedirects(
+            self.client.get("/"),
+            reverse("projects:list"),
+            fetch_redirect_response=False,
+        )
 
     def test_pagination_12_newest_first(self):
         owner = make_user("o@example.com")
@@ -22,12 +26,16 @@ class ProjectListTests(TestCase):
         page1 = self.client.get(reverse("projects:list")).context["page_obj"]
         self.assertEqual(len(page1), 12)
         self.assertEqual(page1[0].name, "P12")
-        page2 = self.client.get(reverse("projects:list") + "?page=2").context["page_obj"]
+        page2 = self.client.get(reverse("projects:list") + "?page=2").context[
+            "page_obj"
+        ]
         self.assertEqual([p.name for p in page2], ["P0"])
 
     def test_create_button_only_for_authenticated(self):
         Project.objects.create(name="P", owner=make_user("o@example.com"))
-        self.assertNotContains(self.client.get(reverse("projects:list")), "Создать проект")
+        self.assertNotContains(
+            self.client.get(reverse("projects:list")), "Создать проект"
+        )
         self.client.force_login(User.objects.get())
         self.assertContains(self.client.get(reverse("projects:list")), "Создать проект")
 
@@ -36,8 +44,12 @@ class ProjectFormsTests(TestCase):
     def setUp(self):
         self.owner = make_user("o@example.com")
         self.client.force_login(self.owner)
-        self.data = {"name": "Мой проект", "description": "Описание",
-                     "github_url": "https://github.com/me/repo", "status": "open"}
+        self.data = {
+            "name": "Мой проект",
+            "description": "Описание",
+            "github_url": "https://github.com/me/repo",
+            "status": "open",
+        }
 
     def test_create_sets_owner_and_participant(self):
         response = self.client.post(reverse("projects:create"), self.data)
@@ -54,9 +66,13 @@ class ProjectFormsTests(TestCase):
 
     def test_name_required_and_github_validated(self):
         self.data["name"] = ""
-        self.assertEqual(self.client.post(reverse("projects:create"), self.data).status_code, 200)
+        self.assertEqual(
+            self.client.post(reverse("projects:create"), self.data).status_code, 200
+        )
         self.data.update(name="X", github_url="https://example.com/x")
-        self.assertEqual(self.client.post(reverse("projects:create"), self.data).status_code, 200)
+        self.assertEqual(
+            self.client.post(reverse("projects:create"), self.data).status_code, 200
+        )
         self.assertEqual(Project.objects.count(), 0)
 
     def test_edit_prefilled_and_saved(self):
@@ -66,8 +82,10 @@ class ProjectFormsTests(TestCase):
         self.assertTrue(response.context["is_edit"])
         self.assertEqual(response.context["form"].initial["name"], "Old")
         self.data["name"] = "New"
-        self.assertRedirects(self.client.post(url, self.data),
-                             reverse("projects:detail", args=[project.pk]))
+        self.assertRedirects(
+            self.client.post(url, self.data),
+            reverse("projects:detail", args=[project.pk]),
+        )
         project.refresh_from_db()
         self.assertEqual(project.name, "New")
 
@@ -76,8 +94,9 @@ class ProjectFormsTests(TestCase):
         url = reverse("projects:edit", args=[project.pk])
         self.client.force_login(make_user("s@example.com"))
         self.assertEqual(self.client.get(url).status_code, 403)
-        admin = User.objects.create_superuser("admin@example.com", "pass12345",
-                                              name="A", surname="B")
+        admin = User.objects.create_superuser(
+            "admin@example.com", "pass12345", name="A", surname="B"
+        )
         self.client.force_login(admin)
         self.assertEqual(self.client.get(url).status_code, 200)
 
@@ -92,12 +111,16 @@ class ProjectActionsTests(TestCase):
         self.toggle = reverse("projects:toggle_participate", args=[self.project.pk])
 
     def test_detail_open_for_guest(self):
-        self.assertContains(self.client.get(reverse("projects:detail", args=[self.project.pk])),
-                            "Участники проекта")
+        self.assertContains(
+            self.client.get(reverse("projects:detail", args=[self.project.pk])),
+            "Участники проекта",
+        )
 
     def test_owner_sees_edit_and_complete_buttons(self):
         self.client.force_login(self.owner)
-        html = self.client.get(reverse("projects:detail", args=[self.project.pk])).content.decode()
+        html = self.client.get(
+            reverse("projects:detail", args=[self.project.pk])
+        ).content.decode()
         self.assertIn("complete-project-btn", html)
         self.assertIn(f"/projects/{self.project.pk}/edit", html)
 

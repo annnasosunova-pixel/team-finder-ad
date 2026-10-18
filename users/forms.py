@@ -86,5 +86,7 @@ class ProfileForm(forms.ModelForm):
             )
         phone = "+7" + match.group(1)
         if User.objects.filter(phone=phone).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError("Пользователь с таким номером телефона уже существует.")
+            raise forms.ValidationError(
+                "Пользователь с таким номером телефона уже существует."
+            )
         return phone

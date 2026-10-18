@@ -1,6 +1,10 @@
 import uuid
 
-from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
+from django.contrib.auth.models import (
+    AbstractBaseUser,
+    BaseUserManager,
+    PermissionsMixin,
+)
 from django.db import models
 
 from team_finder.validators import validate_github_url
@@ -65,5 +69,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     def save(self, *args, **kwargs):
         # Первоначальная аватарка генерируется до сохранения в БД.
         if not self.avatar:
-            self.avatar.save(f"avatar_{uuid.uuid4()}.png", make_avatar(self.name), save=False)
+            self.avatar.save(
+                f"avatar_{uuid.uuid4()}.png", make_avatar(self.name), save=False
+            )
         super().save(*args, **kwargs)

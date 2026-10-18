@@ -55,13 +55,17 @@ def user_list(request):
         users = users.filter(skills__name=active_skill).distinct()
     page_obj = Paginator(users, USERS_PER_PAGE).get_page(request.GET.get("page"))
     query_prefix = urlencode({"skill": active_skill}) + "&" if active_skill else ""
-    return render(request, "users/participants.html", {
-        "participants": page_obj,
-        "page_obj": page_obj,
-        "all_skills": list(Skill.objects.values_list("name", flat=True)),
-        "active_skill": active_skill,
-        "query_prefix": query_prefix,
-    })
+    return render(
+        request,
+        "users/participants.html",
+        {
+            "participants": page_obj,
+            "page_obj": page_obj,
+            "all_skills": list(Skill.objects.values_list("name", flat=True)),
+            "active_skill": active_skill,
+            "query_prefix": query_prefix,
+        },
+    )
 
 
 @login_required
@@ -135,10 +139,15 @@ def add_skill(request, user_id):
     if added:
         request.user.skills.add(skill)
     # id и name дополнительно нужны static/js/skills.js, чтобы нарисовать тег.
-    return JsonResponse({
-        "skill_id": skill.pk, "created": created, "added": added,
-        "id": skill.pk, "name": skill.name,
-    })
+    return JsonResponse(
+        {
+            "skill_id": skill.pk,
+            "created": created,
+            "added": added,
+            "id": skill.pk,
+            "name": skill.name,
+        }
+    )
 
 
 @require_POST

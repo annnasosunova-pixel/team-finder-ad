@@ -6,11 +6,19 @@ from django.core.files.base import ContentFile
 from PIL import Image, ImageDraw, ImageFont
 
 SIZE = 400
-FONT_PATH = settings.BASE_DIR / "static" / "fonts" / "Neue_Haas_Grotesk_Display_Pro_75_Bold.otf"
+FONT_PATH = (
+    settings.BASE_DIR / "static" / "fonts" / "Neue_Haas_Grotesk_Display_Pro_75_Bold.otf"
+)
 # Спокойные фоны, на которых белая буква хорошо читается.
 BACKGROUNDS = [
-    (99, 102, 241), (59, 130, 246), (16, 185, 129), (245, 158, 11),
-    (239, 68, 68), (168, 85, 247), (236, 72, 153), (20, 184, 166),
+    (99, 102, 241),
+    (59, 130, 246),
+    (16, 185, 129),
+    (245, 158, 11),
+    (239, 68, 68),
+    (168, 85, 247),
+    (236, 72, 153),
+    (20, 184, 166),
 ]
 
 

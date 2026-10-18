@@ -14,16 +14,21 @@ PROJECTS_PER_PAGE = 12
 def project_list(request):
     projects = Project.objects.select_related("owner").prefetch_related("participants")
     page_obj = Paginator(projects, PROJECTS_PER_PAGE).get_page(request.GET.get("page"))
-    return render(request, "projects/project_list.html", {
-        "projects": page_obj,
-        "page_obj": page_obj,
-        "query_prefix": "",
-    })
+    return render(
+        request,
+        "projects/project_list.html",
+        {
+            "projects": page_obj,
+            "page_obj": page_obj,
+            "query_prefix": "",
+        },
+    )
 
 
 def project_detail(request, project_id):
     project = get_object_or_404(
-        Project.objects.select_related("owner").prefetch_related("participants"), pk=project_id
+        Project.objects.select_related("owner").prefetch_related("participants"),
+        pk=project_id,
     )
     return render(request, "projects/project-details.html", {"project": project})
 
@@ -40,7 +45,9 @@ def create_project(request):
             return redirect("projects:detail", project_id=project.pk)
     else:
         form = ProjectForm()
-    return render(request, "projects/create-project.html", {"form": form, "is_edit": False})
+    return render(
+        request, "projects/create-project.html", {"form": form, "is_edit": False}
+    )
 
 
 @login_required
@@ -55,7 +62,9 @@ def edit_project(request, project_id):
             return redirect("projects:detail", project_id=project.pk)
     else:
         form = ProjectForm(instance=project)
-    return render(request, "projects/create-project.html", {"form": form, "is_edit": True})
+    return render(
+        request, "projects/create-project.html", {"form": form, "is_edit": True}
+    )
 
 
 @require_POST
@@ -66,7 +75,9 @@ def complete_project(request, project_id):
     if project.owner_id != request.user.pk:
         return JsonResponse({"status": "error", "error": "Нет прав"}, status=403)
     if project.status != Project.STATUS_OPEN:
-        return JsonResponse({"status": "error", "error": "Проект уже закрыт"}, status=400)
+        return JsonResponse(
+            {"status": "error", "error": "Проект уже закрыт"}, status=400
+        )
     project.status = Project.STATUS_CLOSED
     project.save(update_fields=["status"])
     return JsonResponse({"status": "ok", "project_status": Project.STATUS_CLOSED})
@@ -78,7 +89,9 @@ def toggle_participate(request, project_id):
         return JsonResponse({"status": "error", "error": "Требуется вход"}, status=401)
     project = get_object_or_404(Project, pk=project_id)
     if project.owner_id == request.user.pk:
-        return JsonResponse({"status": "error", "error": "Автор уже участник"}, status=400)
+        return JsonResponse(
+            {"status": "error", "error": "Автор уже участник"}, status=400
+        )
     if project.participants.filter(pk=request.user.pk).exists():
         project.participants.remove(request.user)
         participant = False

@@ -7,8 +7,9 @@ from users.models import Skill, User
 
 
 def make_user(email="a@example.com", name="Анна", **kwargs):
-    return User.objects.create_user(email=email, password="pass12345", name=name,
-                                    surname="Тестова", **kwargs)
+    return User.objects.create_user(
+        email=email, password="pass12345", name=name, surname="Тестова", **kwargs
+    )
 
 
 class UserModelTests(TestCase):
@@ -18,40 +19,57 @@ class UserModelTests(TestCase):
         self.assertTrue(user.avatar.name.startswith("avatars/"))
 
     def test_email_is_lowercased(self):
-        self.assertEqual(make_user(email="Mixed@Example.COM").email, "mixed@example.com")
+        self.assertEqual(
+            make_user(email="Mixed@Example.COM").email, "mixed@example.com"
+        )
 
 
 class AuthTests(TestCase):
     def test_register_redirects_to_login_and_creates_user(self):
-        response = self.client.post(reverse("users:register"), {
-            "name": "Иван", "surname": "Иванов", "email": "ivan@example.com",
-            "password": "secret123",
-        })
+        response = self.client.post(
+            reverse("users:register"),
+            {
+                "name": "Иван",
+                "surname": "Иванов",
+                "email": "ivan@example.com",
+                "password": "secret123",
+            },
+        )
         self.assertRedirects(response, reverse("users:login"))
         user = User.objects.get(email="ivan@example.com")
         self.assertTrue(user.check_password("secret123"))
 
     def test_register_duplicate_email_shows_error(self):
         make_user(email="dup@example.com")
-        response = self.client.post(reverse("users:register"), {
-            "name": "A", "surname": "B", "email": "DUP@example.com", "password": "secret123",
-        })
+        response = self.client.post(
+            reverse("users:register"),
+            {
+                "name": "A",
+                "surname": "B",
+                "email": "DUP@example.com",
+                "password": "secret123",
+            },
+        )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(User.objects.count(), 1)
 
     def test_login_ok_and_logout(self):
         make_user(email="u@example.com")
-        response = self.client.post(reverse("users:login"),
-                                    {"email": "u@example.com", "password": "pass12345"})
-        self.assertRedirects(response, reverse("projects:list"), fetch_redirect_response=False)
+        response = self.client.post(
+            reverse("users:login"), {"email": "u@example.com", "password": "pass12345"}
+        )
+        self.assertRedirects(
+            response, reverse("projects:list"), fetch_redirect_response=False
+        )
         self.assertIn("_auth_user_id", self.client.session)
         self.client.get(reverse("users:logout"))
         self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_login_wrong_password(self):
         make_user(email="u@example.com")
-        response = self.client.post(reverse("users:login"),
-                                    {"email": "u@example.com", "password": "bad"})
+        response = self.client.post(
+            reverse("users:login"), {"email": "u@example.com", "password": "bad"}
+        )
         self.assertContains(response, "Неверный имейл или пароль")
 
     def test_pages_require_login(self):
@@ -63,20 +81,28 @@ class AuthTests(TestCase):
     def test_change_password(self):
         user = make_user()
         self.client.force_login(user)
-        response = self.client.post(reverse("users:change_password"), {
-            "old_password": "pass12345", "new_password1": "newpass98765",
-            "new_password2": "newpass98765",
-        })
+        response = self.client.post(
+            reverse("users:change_password"),
+            {
+                "old_password": "pass12345",
+                "new_password1": "newpass98765",
+                "new_password2": "newpass98765",
+            },
+        )
         self.assertRedirects(response, reverse("users:detail", args=[user.pk]))
         user.refresh_from_db()
         self.assertTrue(user.check_password("newpass98765"))
 
     def test_change_password_wrong_old(self):
         self.client.force_login(make_user())
-        response = self.client.post(reverse("users:change_password"), {
-            "old_password": "wrong", "new_password1": "newpass98765",
-            "new_password2": "newpass98765",
-        })
+        response = self.client.post(
+            reverse("users:change_password"),
+            {
+                "old_password": "wrong",
+                "new_password1": "newpass98765",
+                "new_password2": "newpass98765",
+            },
+        )
         self.assertEqual(response.status_code, 200)
 
 
@@ -85,13 +111,19 @@ class ProfileTests(TestCase):
         self.user = make_user()
         self.client.force_login(self.user)
         self.url = reverse("users:edit_profile")
-        self.data = {"name": "Анна", "surname": "Новая", "about": "Привет",
-                     "phone": "", "github_url": ""}
+        self.data = {
+            "name": "Анна",
+            "surname": "Новая",
+            "about": "Привет",
+            "phone": "",
+            "github_url": "",
+        }
 
     def test_profile_page_visible_to_guest(self):
         self.client.logout()
-        self.assertContains(self.client.get(reverse("users:detail", args=[self.user.pk])),
-                            "Анна")
+        self.assertContains(
+            self.client.get(reverse("users:detail", args=[self.user.pk])), "Анна"
+        )
 
     def test_edit_ok_and_phone_normalized(self):
         self.data["phone"] = "89991234567"
@@ -128,8 +160,10 @@ class UserListTests(TestCase):
         response = self.client.get(reverse("users:list"))
         self.assertEqual(len(response.context["page_obj"]), 12)
         self.assertEqual(response.context["page_obj"][0].email, "u12@example.com")
-        self.assertEqual(len(self.client.get(reverse("users:list") + "?page=2")
-                             .context["page_obj"]), 1)
+        self.assertEqual(
+            len(self.client.get(reverse("users:list") + "?page=2").context["page_obj"]),
+            1,
+        )
 
     def test_filter_by_skill(self):
         py = Skill.objects.create(name="C++")
@@ -152,7 +186,9 @@ class SkillApiTests(TestCase):
         self.client.force_login(self.user)
 
     def post(self, url, payload):
-        return self.client.post(url, json.dumps(payload), content_type="application/json")
+        return self.client.post(
+            url, json.dumps(payload), content_type="application/json"
+        )
 
     def add_url(self, user=None):
         return reverse("users:skill_add", args=[(user or self.user).pk])
@@ -188,7 +224,9 @@ class SkillApiTests(TestCase):
         self.assertEqual(Skill.objects.count(), 1)
 
     def test_cannot_edit_foreign_profile(self):
-        self.assertEqual(self.post(self.add_url(self.other), {"name": "X"}).status_code, 403)
+        self.assertEqual(
+            self.post(self.add_url(self.other), {"name": "X"}).status_code, 403
+        )
 
     def test_anonymous_cannot_add(self):
         self.client.logout()

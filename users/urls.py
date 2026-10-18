@@ -14,5 +14,9 @@ urlpatterns = [
     path("skills/", views.skill_autocomplete, name="skills"),
     path("<int:user_id>/", views.user_detail, name="detail"),
     path("<int:user_id>/skills/add/", views.add_skill, name="skill_add"),
-    path("<int:user_id>/skills/<int:skill_id>/remove/", views.remove_skill, name="skill_remove"),
+    path(
+        "<int:user_id>/skills/<int:skill_id>/remove/",
+        views.remove_skill,
+        name="skill_remove",
+    ),
 ]
