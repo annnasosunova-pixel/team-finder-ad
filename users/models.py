@@ -1,19 +1,20 @@
 import uuid
 
-from django.contrib.auth.models import (
-    AbstractBaseUser,
-    BaseUserManager,
-    PermissionsMixin,
-)
+from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 from django.db import models
 
 from team_finder.validators import validate_github_url
 
 from .avatars import make_avatar
+from .managers import UserManager
+
+SKILL_NAME_MAX_LENGTH = 124
+USER_NAME_MAX_LENGTH = 124
+PHONE_MAX_LENGTH = 12
 
 
 class Skill(models.Model):
-    name = models.CharField(max_length=124, unique=True)
+    name = models.CharField(max_length=SKILL_NAME_MAX_LENGTH, unique=True)
 
     class Meta:
         ordering = ["name"]
@@ -22,36 +23,16 @@ class Skill(models.Model):
         return self.name
 
 
-class UserManager(BaseUserManager):
-    use_in_migrations = True
-
-    def _create_user(self, email, password, **extra_fields):
-        if not email:
-            raise ValueError("Не указан email")
-        user = self.model(email=email.strip().lower(), **extra_fields)
-        user.set_password(password)
-        user.save(using=self._db)
-        return user
-
-    def create_user(self, email, password=None, **extra_fields):
-        extra_fields.setdefault("is_staff", False)
-        extra_fields.setdefault("is_superuser", False)
-        return self._create_user(email, password, **extra_fields)
-
-    def create_superuser(self, email, password=None, **extra_fields):
-        extra_fields.setdefault("is_staff", True)
-        extra_fields.setdefault("is_superuser", True)
-        return self._create_user(email, password, **extra_fields)
-
-
 class User(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField(unique=True)
-    name = models.CharField(max_length=124)
-    surname = models.CharField(max_length=124)
+    name = models.CharField(max_length=USER_NAME_MAX_LENGTH)
+    surname = models.CharField(max_length=USER_NAME_MAX_LENGTH)
     avatar = models.ImageField(upload_to="avatars/", blank=True)
     # Телефон нет в форме регистрации, поэтому при регистрации он пустой (NULL),
     # а при заполнении профиля становится уникальным номером в формате +7XXXXXXXXXX.
-    phone = models.CharField(max_length=12, unique=True, null=True, blank=True)
+    phone = models.CharField(
+        max_length=PHONE_MAX_LENGTH, unique=True, null=True, blank=True
+    )
     github_url = models.URLField(blank=True, validators=[validate_github_url])
     about = models.TextField(max_length=256, blank=True)
     skills = models.ManyToManyField(Skill, related_name="users", blank=True)

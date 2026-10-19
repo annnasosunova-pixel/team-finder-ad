@@ -1,19 +1,22 @@
 import json
+from http import HTTPStatus
 from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
-from django.core.paginator import Paginator
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
+from team_finder.utils import paginate
+
 from .forms import LoginForm, ProfileForm, RegisterForm
-from .models import Skill, User
+from .models import SKILL_NAME_MAX_LENGTH, Skill, User
 
 USERS_PER_PAGE = 12
+AUTOCOMPLETE_LIMIT = 10
 
 
 def register(request):
@@ -53,7 +56,7 @@ def user_list(request):
     active_skill = request.GET.get("skill", "").strip()
     if active_skill:
         users = users.filter(skills__name=active_skill).distinct()
-    page_obj = Paginator(users, USERS_PER_PAGE).get_page(request.GET.get("page"))
+    page_obj = paginate(request, users, USERS_PER_PAGE)
     query_prefix = urlencode({"skill": active_skill}) + "&" if active_skill else ""
     return render(
         request,
@@ -97,7 +100,9 @@ def change_password(request):
 @require_GET
 def skill_autocomplete(request):
     query = request.GET.get("q", "").strip()
-    skills = Skill.objects.filter(name__istartswith=query).order_by("name")[:10]
+    skills = Skill.objects.filter(name__istartswith=query).order_by("name")[
+        :AUTOCOMPLETE_LIMIT
+    ]
     return JsonResponse(list(skills.values("id", "name")), safe=False)
 
 
@@ -114,26 +119,30 @@ def _request_data(request):
 @require_POST
 def add_skill(request, user_id):
     if not request.user.is_authenticated:
-        return JsonResponse({"error": "Требуется вход"}, status=401)
+        return JsonResponse({"error": "Требуется вход"}, status=HTTPStatus.UNAUTHORIZED)
     if request.user.pk != user_id:
-        return JsonResponse({"error": "Нет прав"}, status=403)
+        return JsonResponse({"error": "Нет прав"}, status=HTTPStatus.FORBIDDEN)
 
     data = _request_data(request)
     skill_id = data.get("skill_id")
-    name = str(data.get("name") or "").strip()[:124]
+    name = str(data.get("name") or "").strip()[:SKILL_NAME_MAX_LENGTH]
     created = False
     if skill_id:
         try:
             skill = Skill.objects.get(pk=int(skill_id))
         except (Skill.DoesNotExist, ValueError, TypeError):
-            return JsonResponse({"error": "Навык не найден"}, status=404)
+            return JsonResponse(
+                {"error": "Навык не найден"}, status=HTTPStatus.NOT_FOUND
+            )
     elif name:
         skill = Skill.objects.filter(name__iexact=name).first()
         if skill is None:
             skill = Skill.objects.create(name=name)
             created = True
     else:
-        return JsonResponse({"error": "Нужен skill_id или name"}, status=400)
+        return JsonResponse(
+            {"error": "Нужен skill_id или name"}, status=HTTPStatus.BAD_REQUEST
+        )
 
     added = not request.user.skills.filter(pk=skill.pk).exists()
     if added:
@@ -153,11 +162,15 @@ def add_skill(request, user_id):
 @require_POST
 def remove_skill(request, user_id, skill_id):
     if not request.user.is_authenticated:
-        return JsonResponse({"error": "Требуется вход"}, status=401)
+        return JsonResponse({"error": "Требуется вход"}, status=HTTPStatus.UNAUTHORIZED)
     if request.user.pk != user_id:
-        return JsonResponse({"error": "Нет прав"}, status=403)
-    skill = get_object_or_404(Skill, pk=skill_id)
+        return JsonResponse({"error": "Нет прав"}, status=HTTPStatus.FORBIDDEN)
+    skill = Skill.objects.filter(pk=skill_id).first()
+    if skill is None:
+        return JsonResponse({"error": "Навык не найден"}, status=HTTPStatus.NOT_FOUND)
     if not request.user.skills.filter(pk=skill.pk).exists():
-        return JsonResponse({"error": "У пользователя нет этого навыка"}, status=404)
+        return JsonResponse(
+            {"error": "У пользователя нет этого навыка"}, status=HTTPStatus.NOT_FOUND
+        )
     request.user.skills.remove(skill)
     return JsonResponse({"status": "ok"})
